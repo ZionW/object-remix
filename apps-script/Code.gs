@@ -2,9 +2,9 @@
 function doGet(e) {
   const page = HtmlService.createTemplateFromFile('Index');
   const view = e && e.parameter && e.parameter.view;
-  page.view = view === 'embed' || view === 'student' ? view : 'teacher';
+  page.view = view === 'embed' ? 'embed' : view === 'class' || view === 'student' ? 'class' : 'teacher';
   const output = page.evaluate().setTitle('OBJECT REMIX');
-  return view === 'embed' ? output.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL) : output;
+  return page.view !== 'teacher' ? output.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL) : output;
 }
 function config_(){return PropertiesService.getScriptProperties();}
 function submitWork(d){
@@ -61,19 +61,20 @@ function verifyTeacher_(p, key) {
   if (!secret || key !== secret) throw Error('教師密碼錯誤');
 }
 
-function verifyClass_(room) {
+function verifyClass_() {
   const p = config_();
-  if (!room || room !== p.getProperty('ROOM_CODE')) throw Error('場次代碼錯誤');
+  const room = p.getProperty('ROOM_CODE');
+  if (!room) throw Error('本場班級作品牆尚未開放');
   if (room !== p.getProperty('CLASS_GALLERY_ROOM')) throw Error('本場班級作品牆尚未開放');
   const key = p.getProperty('ADMIN_KEY');
   if (!key) throw Error('本場班級作品牆尚未開放');
   return key;
 }
 
-function classGallery(room) {
-  return gallery(verifyClass_(room)).map(({id, name, description, date}) => ({id, name, description, date}));
+function classGallery() {
+  return gallery(verifyClass_()).map(({id, description}) => ({id, description}));
 }
 
-function classImage(room, id) {
-  return imageData(verifyClass_(room), id);
+function classImage(id) {
+  return imageData(verifyClass_(), id);
 }
