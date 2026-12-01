@@ -1,13 +1,16 @@
 // Configure in Apps Script project properties: FOLDER_ID, ROOM_CODE, ADMIN_KEY.
 function doGet(e) {
   const page = HtmlService.createTemplateFromFile('Index');
-  page.view = e && e.parameter && e.parameter.view === 'student' ? 'student' : 'teacher';
-  return page.evaluate().setTitle('OBJECT REMIX');
+  const view = e && e.parameter && e.parameter.view;
+  page.view = view === 'embed' || view === 'student' ? view : 'teacher';
+  const output = page.evaluate().setTitle('OBJECT REMIX');
+  return view === 'embed' ? output.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL) : output;
 }
 function config_(){return PropertiesService.getScriptProperties();}
 function submitWork(d){
  const p=config_(), room=p.getProperty('ROOM_CODE');
- if(!room||!d||d.room!==room)throw Error('場次代碼錯誤');
+ if(!room||!d)throw Error('作品提交尚未開放');
+ if(!String(d.nick||'').trim()||!String(d.name||'').trim())throw Error('請填寫暱稱和商品名稱');
  const lock=LockService.getScriptLock();lock.waitLock(25000);
  try{
  const count=Number(p.getProperty('COUNT')||0);if(count>=80)throw Error('本場提交額度已滿');
