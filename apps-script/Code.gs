@@ -1,5 +1,9 @@
 // Configure in Apps Script project properties: FOLDER_ID, ROOM_CODE, ADMIN_KEY.
-function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('OBJECT REMIX');}
+function doGet(e) {
+  const page = HtmlService.createTemplateFromFile('Index');
+  page.view = e && e.parameter && e.parameter.view === 'student' ? 'student' : 'teacher';
+  return page.evaluate().setTitle('OBJECT REMIX');
+}
 function config_(){return PropertiesService.getScriptProperties();}
 function submitWork(d){
  const p=config_(), room=p.getProperty('ROOM_CODE');
@@ -23,7 +27,7 @@ function submitWork(d){
 function gallery(key){
  const p=config_();if(!p.getProperty('ADMIN_KEY')||key!==p.getProperty('ADMIN_KEY'))throw Error('教師密碼錯誤');
  const files=DriveApp.getFolderById(p.getProperty('FOLDER_ID')).getFiles(),out=[];
- while(files.hasNext()){const f=files.next();try{const m=JSON.parse(f.getDescription());if(m.room===p.getProperty('ROOM_CODE'))out.push(m);}catch(e){}}
+ while(files.hasNext()){const f=files.next();try{const m=JSON.parse(f.getDescription());if(m.room===p.getProperty('ROOM_CODE')&&m.id===f.getId()&&typeof m.date==='string')out.push(m);}catch(e){}}
  return out.sort((a,b)=>b.date.localeCompare(a.date));
 }
 function imageData(key,id){
@@ -31,4 +35,42 @@ function imageData(key,id){
  const f=DriveApp.getFileById(id),parents=f.getParents();let allowed=false;while(parents.hasNext())if(parents.next().getId()===p.getProperty('FOLDER_ID'))allowed=true;
  if(!allowed||JSON.parse(f.getDescription()).room!==p.getProperty('ROOM_CODE'))throw Error('無權存取');
  const b=f.getBlob();return 'data:'+b.getContentType()+';base64,'+Utilities.base64Encode(b.getBytes());
+}
+function setClassGallery(key, enabled) {
+  const p = config_();
+  verifyTeacher_(p, key);
+  const room = p.getProperty('ROOM_CODE');
+  if (!room) throw Error('尚未設定場次代碼');
+  if (enabled === true) p.setProperty('CLASS_GALLERY_ROOM', room);
+  else p.deleteProperty('CLASS_GALLERY_ROOM');
+  return enabled === true;
+}
+
+function classGalleryStatus(key) {
+  const p = config_();
+  verifyTeacher_(p, key);
+  const room = p.getProperty('ROOM_CODE');
+  return Boolean(room && p.getProperty('CLASS_GALLERY_ROOM') === room);
+}
+
+function verifyTeacher_(p, key) {
+  const secret = p.getProperty('ADMIN_KEY');
+  if (!secret || key !== secret) throw Error('教師密碼錯誤');
+}
+
+function verifyClass_(room) {
+  const p = config_();
+  if (!room || room !== p.getProperty('ROOM_CODE')) throw Error('場次代碼錯誤');
+  if (room !== p.getProperty('CLASS_GALLERY_ROOM')) throw Error('本場班級作品牆尚未開放');
+  const key = p.getProperty('ADMIN_KEY');
+  if (!key) throw Error('本場班級作品牆尚未開放');
+  return key;
+}
+
+function classGallery(room) {
+  return gallery(verifyClass_(room)).map(({id, name, description, date}) => ({id, name, description, date}));
+}
+
+function classImage(room, id) {
+  return imageData(verifyClass_(room), id);
 }
