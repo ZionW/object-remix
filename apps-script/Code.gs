@@ -30,13 +30,13 @@ function submitWork(d){
 function gallery(key){
  const p=config_();if(!p.getProperty('ADMIN_KEY')||key!==p.getProperty('ADMIN_KEY'))throw Error('教師密碼錯誤');
  const files=DriveApp.getFolderById(p.getProperty('FOLDER_ID')).getFiles(),out=[];
- while(files.hasNext()){const f=files.next();try{const m=JSON.parse(f.getDescription());if(m.room===p.getProperty('ROOM_CODE')&&m.id===f.getId()&&typeof m.date==='string')out.push(m);}catch(e){}}
+ while(files.hasNext()){const f=files.next();try{const m=JSON.parse(f.getDescription());if(!f.isTrashed()&&m.room===p.getProperty('ROOM_CODE')&&m.id===f.getId()&&typeof m.date==='string')out.push(m);}catch(e){}}
  return out.sort((a,b)=>b.date.localeCompare(a.date));
 }
 function imageData(key,id){
  const p=config_();if(!p.getProperty('ADMIN_KEY')||key!==p.getProperty('ADMIN_KEY'))throw Error('教師密碼錯誤');
  const f=DriveApp.getFileById(id),parents=f.getParents();let allowed=false;while(parents.hasNext())if(parents.next().getId()===p.getProperty('FOLDER_ID'))allowed=true;
- if(!allowed||JSON.parse(f.getDescription()).room!==p.getProperty('ROOM_CODE'))throw Error('無權存取');
+ if(!allowed||f.isTrashed()||JSON.parse(f.getDescription()).room!==p.getProperty('ROOM_CODE'))throw Error('無權存取');
  const b=f.getBlob();return 'data:'+b.getContentType()+';base64,'+Utilities.base64Encode(b.getBytes());
 }
 function setClassGallery(key, enabled) {
@@ -77,4 +77,42 @@ function classGallery() {
 
 function classImage(id) {
   return imageData(verifyClass_(), id);
+}
+
+function trashWorks(key, ids) {
+  const p = config_();
+  verifyTeacher_(p, key);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 80 ||
+      ids.some(id => typeof id !== 'string' || !/^[a-zA-Z0-9_-]{10,100}$/.test(id))) {
+    throw Error('請選取本場作品');
+  }
+  const room = p.getProperty('ROOM_CODE');
+  const folder = p.getProperty('FOLDER_ID');
+  if (!room || !folder) throw Error('本場作品資料夾尚未設定');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const result = { trashed: [], failed: [] };
+    for (const id of new Set(ids)) {
+      try {
+        const file = DriveApp.getFileById(id);
+        const parents = file.getParents();
+        let belongs = false;
+        while (parents.hasNext()) {
+          if (parents.next().getId() === folder) belongs = true;
+        }
+        const meta = JSON.parse(file.getDescription());
+        if (!belongs || meta.id !== id || meta.room !== room || !file.getMimeType().startsWith('image/')) {
+          throw Error('無權刪除');
+        }
+        if (!file.isTrashed()) file.setTrashed(true);
+        result.trashed.push(id);
+      } catch (error) {
+        result.failed.push(id);
+      }
+    }
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
 }
