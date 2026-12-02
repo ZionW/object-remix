@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;background:#f1effb;color:#343951;max-width:1000px;margin:auto;padding:24px}section{background:white;border-radius:20px;padding:20px;margin:16px 0}input,textarea,button{font:inherit;padding:12px;border:1px solid #ccc;border-radius:10px;margin:5px;max-width:95%}button{background:#343951;color:white;cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}article{background:#f5f5fa;padding:12px;border-radius:12px}img{width:100%;object-fit:contain;max-height:320px}dialog img{max-height:75vh}label{display:block}[hidden]{display:none!important}#sharing,#classInfo{min-height:1.5em}button:focus-visible,input:focus-visible{outline:3px solid #6d55aa;outline-offset:2px}.upload label{display:grid;gap:4px;margin-bottom:10px}.upload :is(input,textarea){box-sizing:border-box;width:100%;max-width:none;margin:0}.upload button{margin:0}.upload #msg{min-height:1.5em;margin:10px 0 0}.embed{box-sizing:border-box;background:#191329;color:#f8f4ff;margin:0;padding:0;max-width:none}.embed .upload{background:transparent;margin:0;padding:2px 4px 8px}.embed input,.embed textarea{background:#292139;color:#f8f4ff;border-color:#65567c}.embed button{background:#dac7ff;color:#211a34;font-weight:750}.class{background:#191329;color:#f8f4ff;margin:0;padding:3px;max-width:none}.class #grid{background:transparent;margin:0;padding:0}.class article{background:#292139;color:#f8f4ff;margin:0;overflow-wrap:anywhere}.class img{display:block;aspect-ratio:4/3;object-fit:contain}.class #classInfo{margin:0 0 12px}#selectionTools label{display:inline-block}#selectedCount{margin-left:6px}.work-selection{display:flex;align-items:center;gap:4px}.work-selection:has(:checked){font-weight:700}#confirmTrash{max-width:min(440px,88vw);border:1px solid #756998;border-radius:16px;padding:20px}#confirmTrash::backdrop{background:#151023a0}</style><body class="<?= view ?>"><? if (view === "teacher") { ?><h1>OBJECT REMIX / LIVE GALLERY</h1><? } ?><? if (view === "embed") { ?><section class="upload"><form id="form"><label>暱稱<input name="nick" maxlength="40" required></label><label>商品名稱<input name="name" maxlength="80" required></label><label>使用說明<textarea name="description" maxlength="300"></textarea></label><label>商品圖片（2 MB 以下）<input id="file" type="file" accept="image/png,image/jpeg,image/webp" required></label><button id="send">提交作品</button></form><p id="msg" role="status"></p></section><? } ?><? if (view === "class") { ?><p id="classInfo" role="status">讀取中…</p><? } else if (view === "teacher") { ?><section><h2>教師作品牆</h2><input id="key" type="password" placeholder="教師密碼"><button id="start">開啟作品牆</button><button id="stop">停止更新</button><button onclick="document.documentElement.requestFullscreen?.()">全螢幕</button><p id="info" role="status"></p><h3>班級觀看權限</h3><button id="openClass" disabled>開放同學觀看</button><button id="closeClass" disabled>關閉同學觀看</button><p id="sharing" role="status"></p><div id="selectionTools" hidden><h3>管理作品</h3><label><input type="checkbox" id="selectAll"> 全選本場作品</label><button id="trashSelected" disabled>刪除所選作品</button><span id="selectedCount" aria-live="polite"></span></div><p id="trashStatus" role="status"></p><dialog id="confirmTrash" aria-labelledby="trashTitle"><h3 id="trashTitle">刪除所選作品</h3><p id="confirmMessage"></p><form method="dialog"><button value="cancel" autofocus>取消</button><button value="trash" id="confirmTrashButton">移到垃圾桶</button></form></dialog></section><? } ?><section id="grid" aria-label="作品" hidden></section><dialog id="detail"><button onclick="this.parentNode.close()">關閉</button><img id="large" alt="作品放大"></dialog><script>
-const $=id=>document.getElementById(id);let timer, generation=0, trashBusy=false;
-if ($('form')) $('form').onsubmit=e=>{e.preventDefault();const f=$('file').files[0];if(!f||f.size>2000000){$('msg').textContent='請選擇2 MB以下圖片';return}const d=Object.fromEntries(new FormData(e.target));$('send').disabled=true;$('msg').textContent='上傳中';const r=new FileReader();r.onerror=()=>{$('send').disabled=false;$('msg').textContent='讀取失敗'};r.onload=()=>{d.data=r.result.split(',')[1];d.mime=f.type;google.script.run.withSuccessHandler(()=>{$('msg').textContent='提交成功';$('send').disabled=false;e.target.reset()}).withFailureHandler(err=>{$('msg').textContent=err.message;$('send').disabled=false}).submitWork(d)};r.readAsDataURL(f)};
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px system-ui;background:#f1effb;color:#343951;max-width:1000px;margin:auto;padding:24px}section{background:white;border-radius:20px;padding:20px;margin:16px 0}input,textarea,button{font:inherit;padding:12px;border:1px solid #ccc;border-radius:10px;margin:5px;max-width:95%}button{background:#343951;color:white;cursor:pointer}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}article{background:#f5f5fa;padding:12px;border-radius:12px}img{width:100%;object-fit:contain;max-height:320px}dialog img{max-height:75vh}label{display:block}[hidden]{display:none!important}#sharing,#classInfo{min-height:1.5em}button:focus-visible,input:focus-visible{outline:3px solid #6d55aa;outline-offset:2px}.upload label{display:grid;gap:4px;margin-bottom:10px}.upload :is(input,textarea){box-sizing:border-box;width:100%;max-width:none;margin:0}.upload button{margin:0}.upload #msg{min-height:1.5em;margin:10px 0 0}.embed{box-sizing:border-box;background:#191329;color:#f8f4ff;margin:0;padding:0;max-width:none}.embed .upload{background:transparent;margin:0;padding:2px 4px 8px}.embed input,.embed textarea{background:#292139;color:#f8f4ff;border-color:#65567c}.embed button{background:#dac7ff;color:#211a34;font-weight:750}.class{background:#191329;color:#f8f4ff;margin:0;padding:3px;max-width:none}.class #grid{background:transparent;margin:0;padding:0}.class article{background:#292139;color:#f8f4ff;margin:0;overflow-wrap:anywhere}.class img{display:block;aspect-ratio:4/3;object-fit:contain}.class #classInfo{margin:0 0 12px}#selectionTools label{display:inline-block}#selectedCount{margin-left:6px}.work-selection{display:flex;align-items:center;gap:4px}.work-selection:has(:checked){font-weight:700}#confirmTrash{max-width:min(440px,88vw);border:1px solid #756998;border-radius:16px;padding:20px}#confirmTrash::backdrop{background:#151023a0}</style><body class="<?= view ?>" data-invite="<?= invite ?>"><? if (view === "teacher") { ?><h1>OBJECT REMIX / LIVE GALLERY</h1><? } ?><? if (view === "embed") { ?><section class="upload"><form id="form"><label>暱稱<input name="nick" maxlength="40" required></label><label>商品名稱<input name="name" maxlength="80" required></label><label>使用說明<textarea name="description" maxlength="300"></textarea></label><label>商品圖片（2 MB 以下）<input id="file" type="file" accept="image/png,image/jpeg,image/webp" required></label><button id="send">提交作品</button></form><p id="msg" role="status"></p></section><? } ?><? if (view === "class") { ?><p id="classInfo" role="status">讀取中…</p><? } else if (view === "teacher") { ?><section><h2>教師作品牆</h2><input id="key" type="password" placeholder="教師密碼"><button id="start">開啟作品牆</button><button id="stop">停止更新</button><button onclick="document.documentElement.requestFullscreen?.()">全螢幕</button><p id="info" role="status"></p><h3>班級觀看權限</h3><button id="openClass" disabled>開放同學觀看</button><button id="closeClass" disabled>關閉同學觀看</button><p id="sharing" role="status"></p><div id="inviteTools" hidden><label>班級專用連結<input id="inviteLink" readonly></label><button type="button" id="copyInvite">複製班級連結</button><button type="button" id="renewInvite">換發連結</button><p>連結可讓持有人免登入提交。作品牆開啟時，連結持有人也可觀看。換發後舊連結無法再載入作品。</p><p id="inviteStatus" role="status"></p></div><div id="selectionTools" hidden><h3>管理作品</h3><label><input type="checkbox" id="selectAll"> 全選本場作品</label><button id="trashSelected" disabled>刪除所選作品</button><span id="selectedCount" aria-live="polite"></span></div><p id="trashStatus" role="status"></p><dialog id="confirmTrash" aria-labelledby="trashTitle"><h3 id="trashTitle">刪除所選作品</h3><p id="confirmMessage"></p><form method="dialog"><button value="cancel" autofocus>取消</button><button value="trash" id="confirmTrashButton">移到垃圾桶</button></form></dialog></section><? } ?><section id="grid" aria-label="作品" hidden></section><dialog id="detail"><button onclick="this.parentNode.close()">關閉</button><img id="large" alt="作品放大"></dialog><script>
+const $=id=>document.getElementById(id);const invite=document.body.dataset.invite;let timer, generation=0, trashBusy=false;
+if ($('form')) $('form').onsubmit=e=>{e.preventDefault();const f=$('file').files[0];if(!f||f.size>2000000){$('msg').textContent='請選擇2 MB以下圖片';return}const d=Object.fromEntries(new FormData(e.target));$('send').disabled=true;$('msg').textContent='上傳中';const r=new FileReader();r.onerror=()=>{$('send').disabled=false;$('msg').textContent='讀取失敗'};r.onload=()=>{d.data=r.result.split(',')[1];d.mime=f.type;d.invite=invite;google.script.run.withSuccessHandler(()=>{$('msg').textContent='提交成功';$('send').disabled=false;e.target.reset()}).withFailureHandler(err=>{$('msg').textContent=err.message;$('send').disabled=false}).submitWork(d)};r.readAsDataURL(f)};
 
 function rpc(method, ...args) {
   return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
@@ -21,13 +21,14 @@ function clearGallery() {
   $('detail').close();
   $('large').removeAttribute('src');
   if ($('selectionTools')) $('selectionTools').hidden = true;
+  if ($('inviteTools')) { $('inviteTools').hidden = true; $('inviteLink').value = ''; }
   updateSelection();
 }
 async function showGallery(student, code, turn) {
   if (!student && trashBusy) return;
   const info = $(student ? 'classInfo' : 'info');
   try {
-    const rows = student ? await rpc('classGallery') : await rpc('gallery', code);
+    const rows = student ? await rpc('classGallery', invite) : await rpc('gallery', code);
     if (turn !== generation) return;
     info.textContent = rows.length ? (student ? '' : rows.length + ' 件作品') : '本場尚無作品';
     info.hidden = !info.textContent;
@@ -57,7 +58,7 @@ async function showGallery(student, code, turn) {
       }
       if (description.textContent) card.append(description);
       grid.append(card);
-      const imageRequest = student ? rpc('classImage', row.id) : rpc('imageData', code, row.id);
+      const imageRequest = student ? rpc('classImage', invite, row.id) : rpc('imageData', code, row.id);
       imageRequest.then(src => {
         if (turn !== generation || !card.isConnected) return;
         const button = document.createElement('button');
@@ -88,7 +89,7 @@ function setSharing(enabled) {
   if (!$('sharing')) return;
   $('openClass').disabled = enabled !== false;
   $('closeClass').disabled = enabled !== true;
-  $('sharing').textContent = enabled === true ? '已開放有此網頁應用程式存取權的同學觀看' : enabled === false ? '同學目前無法查看作品' : '';
+  $('sharing').textContent = enabled === true ? '已開放持有班級連結的同學觀看' : enabled === false ? '同學目前無法查看作品' : '';
 }
 function startGallery(student) {
   const code = student ? null : $('key').value;
@@ -97,15 +98,37 @@ function startGallery(student) {
   clearGallery();
   setSharing();
   $(student ? 'classInfo' : 'info').textContent = '讀取中…';
-  if (!student) rpc('classGalleryStatus', code).then(enabled => {
-    if (turn === generation) setSharing(enabled);
-  }).catch(() => {});
+  if (!student) loadInvite(code, false, turn);
   const refresh = () => showGallery(student, code, turn);
   refresh();
   timer = setInterval(refresh, 10000);
 }
+async function loadInvite(key, renew, turn) {
+  try {
+    const info = await rpc('classInvite', key, renew);
+    if (turn !== generation) return;
+    $('inviteLink').value = 'https://zionw.github.io/object-remix/#class=' + info.token;
+    $('inviteTools').hidden = false;
+    $('inviteStatus').textContent = renew ? '已換發班級連結' : '';
+    setSharing(info.enabled);
+  } catch (error) {
+    if (turn === generation) $('sharing').textContent = error.message;
+  }
+}
 if ($('classInfo')) startGallery(true);
 if ($('start')) {
+  $('copyInvite').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('inviteLink').value);
+      $('inviteStatus').textContent = '已複製班級連結';
+    } catch (error) {
+      $('inviteLink').select();
+      $('inviteStatus').textContent = '請複製已選取的連結';
+    }
+  };
+  $('renewInvite').onclick = () => {
+    if (window.confirm('換發後，原有的班級連結會失效。確定換發？')) loadInvite($('key').value, true, generation);
+  };
   let pendingTrash = [];
   $('selectAll').onchange = event => {
     for (const box of $('grid').querySelectorAll('.work-selection input')) box.checked = event.target.checked;
